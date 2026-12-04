@@ -26,18 +26,35 @@ Vite skriver ut to adresser:
 
 | Handling | Touch | PC (testing) |
 |---|---|---|
-| Slippe steinen | Kort trykk | Mellomrom |
-| Sikte sideveis | Dra fingeren sideveis | ← / → |
+| Sikte sideveis (mens den er spent) | Dra fingeren sideveis | ← / → |
+| Utløse motvekten | Kort trykk | Mellomrom |
+| Slippe slyngen fra kroken | Trykk igjen | Mellomrom igjen |
 
-Armen svinger automatisk frem og tilbake. Vinkelen nederst viser hvor bratt steinen vil fly hvis du trykker nå:
-høy vinkel gir en høy bue, lav vinkel gir en flat bane. Vinkelen låses i det fingeren treffer skjermen.
+Trebuchet-en starter spent: armen er vinsjet ned, og steinen ligger i rennen. Første trykk utløser motvekten.
+Den faller tregt, drar armen opp, og slyngen pisker rundt. Fra steinen letter går kastet i sakte film,
+og kameraet viser trebuchet-en fra siden. Nederst ser du steinens vinkel og fart hvis du slipper nå.
+Trykk igjen for å slippe: steinen flyr med akkurat den farten og retningen den hadde i slyngen.
+Tidlig slipp gir høy bue, sent slipp gir flat bane. Slipper du aldri, spennes trebuchet-en på nytt.
 
 **Liv:** Begge sider mister liv når blokker i byggverket deres faller (flyttes eller velter),
 og ekstra mye ved direkte treff på selve trebuchet-en. Den som først kommer til 0, taper.
 
 - Du: en **stormvegg på hjul** (planker) foran trebuchet-en.
 - Fienden: en **borg** med murer og tårn, med trebuchet-en på en plattform bak frontmuren.
-- Fienden sikter med ballistikk, men har tilfeldig feil som blir litt mindre for hver runde.
+- Fienden kjører den samme trebuchet-simuleringen på forhånd for å finne riktig slipp-tidspunkt,
+  men har tilfeldig feil i timingen som blir litt mindre for hver runde.
+
+## Trebuchet-fysikken
+
+[`src/game/trebuchetSim.js`](src/game/trebuchetSim.js) simulerer trebuchet-en i dens eget loddrette plan med tre ledd:
+armen, motvekten i et hengsel og slyngen med steinen. Bevegelsen regnes ut med Lagrange-mekanikk
+(`M(q)·q̈ = Q`, et 3×3-ligningssystem per steg) i steg på 1/2000 s.
+Rennen er en betingelse med normalkraft og friksjon som slipper når steinen letter.
+Ved slipp går steinens posisjon og fart over til Rapier som en fri kule. Armen og motvekten simuleres videre,
+svinger over toppen og pendler ut.
+
+Mål, masser og friksjon ligger under `trebuchet` i config.js. Med standardverdiene kaster den 26–28 m/s
+og rekker opptil omtrent 75 m.
 
 ## Sandkassemodus
 
@@ -50,12 +67,13 @@ Sett `enabled: false` for å gå tilbake til duellen.
 ## Justering
 
 **Alt som kan justeres ligger i [`src/config.js`](src/config.js)**, med en norsk kommentar på hver linje:
-tyngdekraft, armhastighet, steinfart, blokkvekt, skade, fiendens presisjon, kameraplassering og -hastighet, grafikkvalitet med mer.
+tyngdekraft, trebuchet-ens mål og masser, friksjon, blokkvekt, skade, fiendens presisjon, kameraplassering og -hastighet, grafikkvalitet med mer.
 
 Nyttige startpunkter:
 
-- For lett eller vanskelig å treffe: `player.armSwingSpeed`, `player.launchSpeed`
-- Fienden for god eller dårlig: `enemy.angleSpread`, `enemy.yawSpread`, `enemy.accuracyGain`
+- For lett eller vanskelig å time slippet: `trebuchet.throwTimeScale` (lavere gir mer sakte film)
+- Lengre eller kortere kast: `trebuchet.counterweightMass`, `trebuchet.slingLength`, `trebuchet.armLength`
+- Fienden for god eller dårlig: `enemy.releaseTimeSpread`, `enemy.yawSpread`, `enemy.accuracyGain`
 - Byggverk som raser for lett eller tungt: `castle.blockMass`, `shield.plankMass`, `stone.mass`
 - Spillet varer for kort eller langt: `damagePerBlock` / `damagePerTrebuchetHit` under `player` og `enemy`
 - Mobilen hakker: sett `graphics.shadows: false` og `graphics.pixelRatioMax: 1`
@@ -77,11 +95,12 @@ src/
     game.js                Duell: turbasert tilstandsmaskin (din tur → fiendens tur → …)
     sandbox.js             Sandkasse: fri skyting mot blokkstabler, med nullstilling
     world.js               Bygger banen (uavhengig av DOM)
-    trebuchet.js           Trebuchet-modell, armsving og utskytning
+    trebuchet.js           Trebuchet-modell (ramme, arm, motvekt, slynge, renne, vinsj) og tilstander
+    trebuchetSim.js        Fysikken: arm + hengslet motvekt + slynge (dobbel pendel), uten Three.js
     structures.js          Borg og stormvegg av fysikkblokker, «har falt»-sjekk
     projectile.js          Steinen (med CCD)
     health.js              Livsberegning per side
-    enemyAI.js             Fiendens sikting (ballistikk + tilfeldig feil)
+    enemyAI.js             Fiendens sikting (forhåndssimulerer kastet + tilfeldig feil i timingen)
   ui/
     ui.js, style.css       HUD: livsstolper, meldinger, vinkel, sluttskjerm
 ```

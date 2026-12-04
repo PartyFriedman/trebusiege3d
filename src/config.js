@@ -52,17 +52,34 @@ export const CONFIG = {
 
   // ---------------------------------------------------------------- Trebuchet (felles for begge)
   trebuchet: {
-    pivotHeight: 3.2,           // Høyden på armens dreiepunkt over bakken
-    armLength: 5,               // Lengden på den lange kastearmen
-    armShortLength: 1.4,        // Lengden på den korte enden med motvekten
-    armMinAngle: 10,            // Armens bakerste vinkel – her slippes steinen brattest (90 − 10 = 80° opp)
-    armMaxAngle: 80,            // Armens fremste vinkel – her slippes steinen flatest (90 − 80 = 10° opp)
-    reloadTime: 0.8,            // Sekunder armen bruker på å trekkes tilbake før neste skudd
-    followThroughAngle: 140,    // Hvor langt armen svinger videre etter at steinen er sluppet (grader)
-    followThroughSpeed: 420,    // Hvor fort armen svinger videre etter slipp (grader per sekund)
+    // Mål
+    pivotHeight: 3.8,           // Høyden på akselen armen dreier rundt
+    armLength: 6.0,             // Lengden på den lange kastearmen (fra akselen til kroken)
+    armShortLength: 1.6,        // Lengden på den korte enden der motvekten henger
+    slingLength: 4.5,           // Lengden på slyngetauet fra armtuppen til steinen
+    counterweightHangLength: 1.3, // Avstanden fra hengselet til midten av motvektskassa
+    tipClearance: 0.5,          // Hvor høyt over bakken armtuppen står når trebuchet-en er spent
+    // Masser
+    counterweightMass: 4000,    // Motvektens masse (kg) – tyngre gir raskere kast og lengre rekkevidde
+    armMass: 400,               // Armens masse (kg) – tyngre arm stjeler mer av energien
+    pouchMass: 3,               // Massen til den tomme slyngepungen (kg)
+    pouchRadius: 0.18,          // Størrelsen på slyngepungen
+    // Friksjon
+    pivotFriction: 3000,        // Friksjon i akselen (N·m·s) – høyere bremser armen og gjør at den roer seg fortere
+    counterweightFriction: 300, // Friksjon i motvektens hengsel – høyere gjør at motvekten dingler mindre
+    slingFriction: 20,          // Friksjon der slyngen er festet til armen
+    troughFriction: 0.3,        // Friksjon mellom steinen og rennen (0 = glatt, 1 = svært ru)
+    // Simulering og tempo
+    simStep: 1 / 2000,          // Tidssteget i trebuchet-simuleringen (s) – mindre er mer nøyaktig
+    throwTimeScale: 0.25,       // Sakte film fra steinen letter til du slipper (0.25 = kvart fart, 1 = sanntid)
+    autoRecockTime: 8,          // Sekunder (simulert tid) før en stein som aldri slippes spennes på nytt
+    reloadTime: 1.2,            // Sekunder det tar å vinsje armen ned og legge i en ny stein
+    // Farger
     playerWoodColor: 0x9a6634,  // Treverkfarge på spillerens trebuchet
     enemyWoodColor: 0x4e3524,   // Treverkfarge på fiendens trebuchet
-    ironColor: 0x3a3a3a,        // Farge på hjul, aksel og motvekt
+    ironColor: 0x3a3a3a,        // Farge på aksel, vinsj og jernbeslag
+    counterweightColor: 0x6b6258, // Farge på motvektskassa
+    ropeColor: 0xd8c9a3,        // Farge på slyngetauet
   },
 
   // ---------------------------------------------------------------- Spilleren
@@ -70,9 +87,7 @@ export const CONFIG = {
     hp: 100,                    // Spillerens startliv
     damagePerBlock: 2,          // Liv du mister for hver planke i stormveggen som faller
     damagePerTrebuchetHit: 30,  // Liv du mister når trebuchet-en din blir truffet direkte
-    armSwingSpeed: 0.45,        // Hele armsvinger (frem og tilbake) per sekund – høyere er vanskeligere
-    launchSpeed: 27,            // Steinens fart ut av slyngen (m/s) – høyere gir lengre kast
-    maxAimAngle: 25,            // Hvor mange grader du kan sikte til hver side
+    maxAimAngle: 25,           // Hvor mange grader du kan sikte til hver side
     aimSensitivity: 0.15,       // Grader sikting per piksel du drar sideveis
     showAimLine: true,          // Vis en hvit siktelinje på bakken foran trebuchet-en
   },
@@ -89,12 +104,10 @@ export const CONFIG = {
     hp: 100,                    // Borgens startliv
     damagePerBlock: 3,          // Liv borgen mister for hver blokk som faller
     damagePerTrebuchetHit: 25,  // Liv borgen mister når fiendens trebuchet blir truffet direkte
-    launchSpeed: 27,            // Fiendens steinfart (m/s)
-    thinkTime: 1.4,             // Sekunder fienden «tenker» før armen begynner å svinge
-    armSpeed: 75,               // Hvor fort fiendens arm svinger opp mot slippvinkelen (grader/s)
+    thinkTime: 1.4,             // Sekunder fienden «tenker» før den utløser trebuchet-en
     useHighArc: false,          // true = høy bue over stormveggen, false = flat bane rett mot deg
     targetHeight: 1.5,          // Hvor høyt over bakken på trebuchet-en din fienden sikter
-    angleSpread: 4.0,           // Typisk feil i kastevinkel (grader) – høyere gir dårligere presisjon
+    releaseTimeSpread: 0.012,   // Typisk feil i slipp-tidspunktet (s) – høyere gir dårligere presisjon
     yawSpread: 3.0,             // Typisk feil sideveis (grader)
     accuracyGain: 0.1,          // Hvor mye feilen krymper per runde (0.1 = 10 % mer presis hver gang)
     minSpreadFactor: 0.4,       // Den minste andelen av startfeilen fienden kan komme ned i
@@ -163,11 +176,15 @@ export const CONFIG = {
   camera: {
     fov: 60,                    // Vertikal synsvinkel (grader)
     minHorizontalFov: 42,       // Minste horisontale synsvinkel – sørger for nok bredde i portrett
-    playerOffset: [2, 10.5, 14], // Kameraets plass bak trebuchet-en din (x, y, z)
+    playerOffset: [6, 10, 17],   // Kameraets plass bak trebuchet-en din (x, y, z)
     playerLookAt: [0, 3, -30],  // Punktet kameraet ser mot i din tur (x, y, z)
     rotateWithAim: true,        // Kameraet dreier med når du sikter sideveis
     aimSpeed: 8,                // Hvor raskt kameraet følger siktingen din
-    returnSpeed: 2.5,           // Hvor raskt kameraet glir tilbake etter et treff
+    useThrowView: true,         // Kameraet glir ut til siden når du utløser, så du ser hele slyngebanen
+    throwViewOffset: [24, 7, 2],// Kameraets plass under kastet (x, y, z) – x er avstand til siden
+    throwViewLookAt: [0, 6.5, 2],// Punktet kameraet ser mot under kastet
+    throwViewSpeed: 4,          // Hvor raskt kameraet glir ut til sideprofilen
+    returnSpeed: 2.5,          // Hvor raskt kameraet glir tilbake etter et treff
     followDistance: 11,         // Avstanden bak steinen når kameraet følger den
     followHeight: 3.5,          // Høyden over steinen når kameraet følger den
     followSpeed: 3.5,           // Hvor raskt kameraet henger med steinen
@@ -177,7 +194,7 @@ export const CONFIG = {
     watchHeight: 8,             // Høyden over treffpunktet når kameraet viser treffet
     watchAngle: 25,             // Hvor mye på skrå kameraet ser på treffet (grader)
     watchSpeed: 2,              // Hvor raskt kameraet flytter seg for å vise treffet
-    enemyViewOffset: [-3, 4.5, 12], // Kameraets plass (fra din trebuchet) i fiendens tur
+    enemyViewOffset: [-5, 5, 15],   // Kameraets plass (fra din trebuchet) i fiendens tur
     enemyViewLookSpeed: 6,      // Hvor raskt kameraet dreier for å følge fiendens stein
     enemyImpactOffset: [-5, 10, 18], // Kameraets plass (fra din trebuchet) når fiendens treff vises
     minHeight: 0.8,             // Kameraet går aldri lavere enn dette over bakken

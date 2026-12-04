@@ -1,6 +1,8 @@
-// Fiendens sikting: regner ut riktig kastevinkel med ballistikk,
-// og legger på tilfeldig feil som krymper litt for hver runde.
+// Fiendens sikting: kjører den samme trebuchet-simuleringen på forhånd,
+// finner slipp-tidspunktet som gir en bane som treffer deg, og legger på
+// tilfeldig feil i timingen og sideveis. Feilen krymper litt for hver runde.
 import { CONFIG } from '../config.js';
+import { TrebuchetSim } from './trebuchetSim.js';
 
 const DEG = Math.PI / 180;
 
@@ -13,6 +15,35 @@ function wrapAngle(a) {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 
+/**
+ * Simulerer et kast fra spent stilling og returnerer slipp-tidspunktene der
+ * banen treffer avstanden dist (i høyden dy over trebuchet-ens fot).
+ * crossings[0] gir høy bue, den siste gir flat bane. best = lengste kast.
+ */
+export function findReleaseTimes(dist, dy, maxTime = 3) {
+  const g = CONFIG.physics.gravity;
+  const step = CONFIG.trebuchet.simStep;
+  const sim = new TrebuchetSim();
+  const crossings = [];
+  let best = { time: 0, range: -Infinity };
+  let prevErr = null;
+  while (sim.time < maxTime && crossings.length < 2) {
+    sim.step(step);
+    if (sim.contact) { prevErr = null; continue; }
+    const [z, y] = sim.endPos();
+    const [vz, vy] = sim.endVel();
+    const forward = -vz;
+    const disc = vy * vy + 2 * g * (y - dy);
+    if (forward <= 0 || disc < 0) { prevErr = null; continue; }
+    const range = -z + forward * ((vy + Math.sqrt(disc)) / g);
+    if (range > best.range) best = { time: sim.time, range };
+    const err = range - dist;
+    if (prevErr !== null && Math.sign(err) !== Math.sign(prevErr)) crossings.push(sim.time);
+    prevErr = err;
+  }
+  return { crossings, best };
+}
+
 export class EnemyAI {
   constructor(enemyTreb, playerTreb) {
     this.treb = enemyTreb;
@@ -20,42 +51,26 @@ export class EnemyAI {
     this.turn = 0;
   }
 
-  /** Returnerer { phi, aimOffset } – armvinkel (grader) og sikteretning (radianer). */
+  /** Returnerer { releaseTime, aimOffset } – slipp-tidspunkt (s etter utløsning) og sikteretning (rad). */
   planShot() {
     const e = CONFIG.enemy;
-    const t = CONFIG.trebuchet;
-    const g = CONFIG.physics.gravity;
-    const v = e.launchSpeed;
+    const origin = this.treb.position;
     const target = this.target.position.clone();
     target.y += e.targetHeight;
+    const dx = target.x - origin.x;
+    const dz = target.z - origin.z;
+    // Slyngen svinger i trebuchet-ens eget plan, som går gjennom foten, så retningen er eksakt.
+    let aimOffset = wrapAngle(Math.atan2(-dx, -dz) - this.treb.baseYaw);
 
-    // Startpunktet avhenger av vinkelen, så vi itererer noen ganger.
-    let phi = 45;
-    let offset = 0;
-    for (let i = 0; i < 4; i++) {
-      this.treb.setAimOffset(offset);
-      const { position } = this.treb.getLaunch(phi, v);
-      const dx = target.x - position.x;
-      const dz = target.z - position.z;
-      const dy = target.y - position.y;
-      const dist = Math.hypot(dx, dz);
-      offset = wrapAngle(Math.atan2(-dx, -dz) - this.treb.baseYaw);
+    const { crossings, best } = findReleaseTimes(Math.hypot(dx, dz), target.y - origin.y);
+    let releaseTime;
+    if (crossings.length === 0) releaseTime = best.time; // utenfor rekkevidde: kast så langt som mulig
+    else releaseTime = e.useHighArc ? crossings[0] : crossings[crossings.length - 1];
 
-      const v2 = v * v;
-      const disc = v2 * v2 - g * (g * dist * dist + 2 * dy * v2);
-      const theta = disc < 0
-        ? Math.PI / 4 // utenfor rekkevidde: kast så langt som mulig
-        : Math.atan((v2 + (e.useHighArc ? 1 : -1) * Math.sqrt(disc)) / (g * dist));
-      phi = 90 - theta / DEG;
-    }
-
-    // Tilfeldig feil, som blir mindre for hver runde.
     const factor = Math.max(e.minSpreadFactor, Math.pow(1 - e.accuracyGain, this.turn));
-    phi += randn() * e.angleSpread * factor;
-    offset += randn() * e.yawSpread * factor * DEG;
-    phi = Math.min(t.armMaxAngle, Math.max(t.armMinAngle, phi));
+    releaseTime += randn() * e.releaseTimeSpread * factor;
+    aimOffset += randn() * e.yawSpread * factor * DEG;
     this.turn++;
-
-    return { phi, aimOffset: offset };
+    return { releaseTime, aimOffset };
   }
 }

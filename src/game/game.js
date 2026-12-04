@@ -1,8 +1,9 @@
 // Spillflyten (turbasert tilstandsmaskin):
 //
-//   playerAim ─trykk─▶ flight ─treff─▶ impact ─ro─▶ between ─▶ enemyAim
-//       ▲                                                          │
-//       └──── between ◀─ro─ impact ◀─treff─ flight ◀─slipp─────────┘
+//   playerAim ─trykk─▶ playerThrow ─trykk─▶ flight ─treff─▶ impact ─ro─▶ between ─▶ enemyAim
+//   (sikt, utløs)      (slyngen pisker, slipp)                                          │
+//       ▲                                                                                │
+//       └──── between ◀─ro─ impact ◀─treff─ flight ◀─automatisk slipp─────────────────────┘
 //
 // Etter hver «impact» sjekkes det om noen er ødelagt → gameOver.
 import { CONFIG } from '../config.js';
@@ -15,6 +16,14 @@ import { blocksSettled } from './structures.js';
 import * as THREE from 'three';
 
 const DEG = Math.PI / 180;
+export const HINT_AIM = 'Trykk for å utløse · Dra sideveis for å sikte';
+export const HINT_RELEASE = 'Trykk for å slippe slyngen!';
+
+/** «Slipp 34° · 27 m/s» – utgangsvinkel og fart for et kast. */
+export function describeLaunch({ velocity: v }) {
+  const elevation = Math.atan2(v.y, Math.hypot(v.x, v.z)) / DEG;
+  return `Slipp ${Math.round(elevation)}° · ${Math.round(v.length())} m/s`;
+}
 
 export class Game {
   constructor({ physics, scene, camera, ui, canvas }) {
@@ -29,7 +38,6 @@ export class Game {
     this.projectile = null;
     this.state = 'none';
     this.stateTime = 0;
-    this.pressAngle = null;
     this._enemyLookAt = this.enemyTreb.position.clone().add(new THREE.Vector3(0, 4, 0));
 
     physics.onCollision = (h1, h2) => this.onCollision(h1, h2);
@@ -53,34 +61,38 @@ export class Game {
 
   startPlayerTurn(first = false) {
     this.setState('playerAim');
-    this.playerTreb.prepare(true);
+    this.playerTreb.prepare();
     this.playerTreb.setAimLineVisible(true);
     this.cam.setMode(this.cam.behindTrebuchet(this.playerTreb, CONFIG.camera.aimSpeed));
     if (first) this.cam.snap();
-    this.pressAngle = null;
     this.input.enabled = true;
-    this.ui.setHint(true);
+    this.ui.setHint(HINT_AIM);
     this.ui.message('Din tur!', 1.6);
   }
 
   startEnemyTurn() {
     this.setState('enemyAim');
     this.enemyFiring = false;
-    this.enemyTreb.prepare(false);
+    this.enemyTreb.prepare();
     this.cam.setMode(this.cam.playerSideView(this.playerTreb, () => this._enemyLookAt));
     this.ui.message('Fienden sikter …', 1.6);
   }
 
   // ------------------------------------------------------------ Input
 
+  /** Fingeren treffer skjermen: under kastet slippes slyngen umiddelbart (presis timing). */
   onPress() {
-    if (this.state !== 'playerAim' || !this.playerTreb.canFire) return;
-    this.pressAngle = this.playerTreb.angle; // vinkelen i øyeblikket fingeren treffer
+    if (this.state !== 'playerThrow' || !this.playerTreb.canRelease) return;
+    this.fire(this.playerTreb.release(), 'player');
   }
 
+  /** Et kort trykk mens trebuchet-en er spent: utløs motvekten. */
   onTap() {
-    if (this.state !== 'playerAim' || !this.playerTreb.canFire || this.pressAngle === null) return;
-    this.fire(this.playerTreb, this.pressAngle, CONFIG.player.launchSpeed, 'player');
+    if (this.state !== 'playerAim' || !this.playerTreb.canTrigger) return;
+    this.playerTreb.trigger();
+    this.setState('playerThrow');
+    this.ui.setHint(HINT_RELEASE);
+    if (CONFIG.camera.useThrowView) this.cam.setMode(this.cam.throwView(this.playerTreb));
   }
 
   aimBy(deg) {
@@ -92,16 +104,17 @@ export class Game {
 
   // ------------------------------------------------------------ Skudd
 
-  fire(treb, phi, speed, shooter) {
-    const launch = treb.release(phi, speed);
+  /** launch = { position, velocity } fra trebuchet-ens slipp. */
+  fire(launch, shooter) {
     this.projectile = new Projectile(this.physics, this.scene, launch, shooter);
     this.targetHpBefore = (shooter === 'player' ? this.enemyHealth : this.playerHealth).hp;
     this.input.enabled = false;
     this.playerTreb.setAimLineVisible(false);
-    this.ui.setHint(false);
-    this.ui.setAngle(null);
+    this.ui.setHint(null);
+    this.ui.setLiveShot(null);
     this.setState('flight');
     if (shooter === 'player') {
+      this.ui.message(describeLaunch(launch), 1.6);
       this.cam.setMode(this.cam.followStone(this.projectile));
     } else {
       const p = this.projectile;
@@ -117,11 +130,12 @@ export class Game {
     else if (h2 === p.handle) other = h1;
     else return;
 
+    const tag = this.physics.tags.get(other);
+    if (tag?.type === 'trebuchet' && tag.side === p.shooter) return; // egen ramme ved tidlig slipp
     if (!p.impacted) {
       p.impacted = true;
       p.impactPoint.copy(p.position);
     }
-    const tag = this.physics.tags.get(other);
     if (tag?.type === 'trebuchet' && tag.side !== p.shooter && !p.trebuchetHit) {
       p.trebuchetHit = true;
       (tag.side === 'player' ? this.playerHealth : this.enemyHealth).trebuchetHits++;
@@ -169,8 +183,8 @@ export class Game {
     if (!lost && !won) return false;
     this.setState('over');
     this.input.enabled = false;
-    this.ui.setHint(false);
-    this.ui.setAngle(null);
+    this.ui.setHint(null);
+    this.ui.setLiveShot(null);
     const playerWon = won; // ødelegges begge samtidig, vinner spilleren
     const loserPos = playerWon ? new THREE.Vector3(0, 2, -CONFIG.world.castleDistance) : new THREE.Vector3(0, 1, -2);
     this.cam.setMode(this.cam.watchImpact(loserPos, new THREE.Vector3(0, 0, playerWon ? 1 : -1)));
@@ -192,17 +206,24 @@ export class Game {
 
     const turn = CONFIG.turn;
     switch (this.state) {
-      case 'playerAim':
-        this.ui.setAngle(this.playerTreb.canFire ? this.playerTreb.launchElevation : null);
+      case 'playerThrow':
+        this.ui.setLiveShot(this.playerTreb.liveShot());
+        // Slapp du aldri, spennes trebuchet-en på nytt og du kan prøve igjen.
+        if (!this.playerTreb.canRelease) {
+          this.setState('playerAim');
+          this.ui.setLiveShot(null);
+          this.ui.setHint(HINT_AIM);
+          this.ui.message('Ikke sluppet – spenner på nytt', 1.6);
+          this.cam.setMode(this.cam.behindTrebuchet(this.playerTreb, CONFIG.camera.returnSpeed));
+        }
         break;
 
       case 'enemyAim':
-        if (!this.enemyFiring && this.stateTime > CONFIG.enemy.thinkTime) {
+        if (!this.enemyFiring && this.stateTime > CONFIG.enemy.thinkTime && this.enemyTreb.canTrigger) {
           this.enemyFiring = true;
           const shot = this.ai.planShot();
           this.enemyTreb.setAimOffset(shot.aimOffset);
-          this.enemyTreb.autoFire(shot.phi, () =>
-            this.fire(this.enemyTreb, shot.phi, CONFIG.enemy.launchSpeed, 'enemy'));
+          this.enemyTreb.autoFire(shot.releaseTime, (launch) => this.fire(launch, 'enemy'));
         }
         break;
 

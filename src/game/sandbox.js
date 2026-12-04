@@ -1,7 +1,8 @@
 // Sandkassemodus: bare din trebuchet, et åpent jorde og blokkstabler.
 // Ingen fiende, ingen liv, ingen turer – ubegrenset med skudd.
 //
-//   aim ─trykk─▶ flight ─treff─▶ impact ─ro─▶ between ─▶ aim …
+//   aim ─trykk─▶ throw ─trykk─▶ flight ─treff─▶ impact ─ro─▶ between ─▶ aim …
+//   (sikt, utløs)  (slipp slyngen)
 //
 // Duell-modusen ligger urørt i game.js. Velg modus med CONFIG.sandbox.enabled.
 import * as THREE from 'three';
@@ -12,6 +13,7 @@ import { addGround } from './world.js';
 import { buildSandboxStacks, removeBlocks, blocksSettled } from './structures.js';
 import { CameraController } from '../core/cameraController.js';
 import { TouchInput } from '../core/input.js';
+import { HINT_AIM, HINT_RELEASE, describeLaunch } from './game.js';
 
 const DEG = Math.PI / 180;
 
@@ -37,7 +39,6 @@ export class SandboxGame {
     this.shots = 0;
     this.state = 'none';
     this.stateTime = 0;
-    this.pressAngle = null;
     this.buildStacks();
 
     physics.onCollision = (h1, h2) => this.onCollision(h1, h2);
@@ -79,25 +80,30 @@ export class SandboxGame {
 
   startAim(first = false) {
     this.setState('aim');
-    this.treb.prepare(true);
+    this.treb.prepare();
     this.treb.setAimLineVisible(true);
     this.cam.setMode(this.cam.behindTrebuchet(this.treb, CONFIG.camera.aimSpeed));
     if (first) this.cam.snap();
-    this.pressAngle = null;
     this.input.enabled = true;
-    this.ui.setHint(true);
+    this.ui.setLiveShot(null);
+    this.ui.setHint(HINT_AIM);
   }
 
   // ------------------------------------------------------------ Input
 
+  /** Fingeren treffer skjermen: under kastet slippes slyngen umiddelbart. */
   onPress() {
-    if (this.state !== 'aim' || !this.treb.canFire) return;
-    this.pressAngle = this.treb.angle;
+    if (this.state !== 'throw' || !this.treb.canRelease) return;
+    this.fire(this.treb.release());
   }
 
+  /** Kort trykk mens trebuchet-en er spent: utløs motvekten. */
   onTap() {
-    if (this.state !== 'aim' || !this.treb.canFire || this.pressAngle === null) return;
-    this.fire();
+    if (this.state !== 'aim' || !this.treb.canTrigger) return;
+    this.treb.trigger();
+    this.setState('throw');
+    this.ui.setHint(HINT_RELEASE);
+    if (CONFIG.camera.useThrowView) this.cam.setMode(this.cam.throwView(this.treb));
   }
 
   aimBy(deg) {
@@ -109,15 +115,15 @@ export class SandboxGame {
 
   // ------------------------------------------------------------ Skudd
 
-  fire() {
-    const launch = this.treb.release(this.pressAngle, CONFIG.player.launchSpeed);
+  fire(launch) {
     this.projectile = new Projectile(this.physics, this.scene, launch, 'player');
     this.shots++;
     this.fallenBefore = this.fallenCount();
     this.input.enabled = false;
     this.treb.setAimLineVisible(false);
-    this.ui.setHint(false);
-    this.ui.setAngle(null);
+    this.ui.setHint(null);
+    this.ui.setLiveShot(null);
+    this.ui.message(describeLaunch(launch), 1.6);
     this.setState('flight');
     this.cam.setMode(this.cam.followStone(this.projectile));
   }
@@ -125,10 +131,11 @@ export class SandboxGame {
   onCollision(h1, h2) {
     const p = this.projectile;
     if (!p || p.impacted) return;
-    if (h1 === p.handle || h2 === p.handle) {
-      p.impacted = true;
-      p.impactPoint.copy(p.position);
-    }
+    const other = h1 === p.handle ? h2 : h2 === p.handle ? h1 : null;
+    if (other === null) return;
+    if (this.physics.tags.get(other)?.type === 'trebuchet') return; // egen ramme ved tidlig slipp
+    p.impacted = true;
+    p.impactPoint.copy(p.position);
   }
 
   fallenCount() {
@@ -149,8 +156,12 @@ export class SandboxGame {
 
     const turn = CONFIG.turn;
     switch (this.state) {
-      case 'aim':
-        this.ui.setAngle(this.treb.canFire ? this.treb.launchElevation : null);
+      case 'throw':
+        this.ui.setLiveShot(this.treb.liveShot());
+        if (!this.treb.canRelease) {
+          this.ui.message('Ikke sluppet – spenner på nytt', 1.6);
+          this.startAim(); // trebuchet-en spenner seg selv på nytt
+        }
         break;
 
       case 'flight': {

@@ -35,18 +35,22 @@ export class UI {
     if (seconds > 0) this._msgTimer = setTimeout(() => el.classList.remove('show'), seconds * 1000);
   }
 
-  setAngle(deg) {
+  /** Vis steinens utgangsvinkel og fart hvis du slipper nå. shot = { elevation, speed } eller null. */
+  setLiveShot(shot) {
     const el = this.el.angle;
-    if (deg === null) {
+    if (!shot) {
       el.style.visibility = 'hidden';
       return;
     }
     el.style.visibility = 'visible';
-    el.textContent = `Vinkel ${Math.round(deg)}°`;
+    el.textContent = `Vinkel ${Math.round(shot.elevation)}° · ${Math.round(shot.speed)} m/s`;
   }
 
-  setHint(visible) {
-    this.el.hint.style.visibility = visible ? 'visible' : 'hidden';
+  /** Vis en hjelpetekst nederst, eller skjul den med null. */
+  setHint(text) {
+    const el = this.el.hint;
+    el.style.visibility = text ? 'visible' : 'hidden';
+    if (text) el.textContent = text;
   }
 
   showGameOver(playerWon) {

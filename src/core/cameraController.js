@@ -61,6 +61,22 @@ export class CameraController {
     };
   }
 
+  /** Sideprofil av trebuchet-en under kastet, så hele slyngebanen synes (målet til høyre). */
+  throwView(treb) {
+    const c = CONFIG.camera;
+    const off = new THREE.Vector3(...c.throwViewOffset);
+    const look = new THREE.Vector3(...c.throwViewLookAt);
+    return {
+      posSpeed: c.throwViewSpeed,
+      lookSpeed: c.throwViewSpeed,
+      compute: (p, t) => {
+        const yaw = treb.baseYaw + treb.aimOffset;
+        p.copy(off).applyAxisAngle(UP, yaw).add(treb.position);
+        t.copy(look).applyAxisAngle(UP, yaw).add(treb.position);
+      },
+    };
+  }
+
   /** Følger steinen bakfra i banen. */
   followStone(stone) {
     const c = CONFIG.camera;
