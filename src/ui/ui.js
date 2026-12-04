@@ -57,6 +57,26 @@ export class UI {
     this.el.overlay.classList.remove('hidden');
   }
 
+  /** Bytt HUD til sandkasse: skjul livsstolpene, vis statistikk og nullstill-knapp. */
+  setSandboxMode(onReset) {
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('sandbox-hud').classList.remove('hidden');
+    this._statsEl = document.getElementById('sandbox-stats');
+    this._statsText = '';
+    const btn = document.getElementById('reset');
+    btn.addEventListener('click', () => {
+      btn.blur(); // ellers trykker mellomrom på knappen igjen ved neste skudd på PC
+      onReset();
+    });
+  }
+
+  setSandboxStats(shots, fallen, total) {
+    const text = `Skudd: ${shots} · Veltet: ${fallen}/${total}`;
+    if (text === this._statsText) return;
+    this._statsText = text;
+    this._statsEl.textContent = text;
+  }
+
   hideLoading() {
     this.el.loading.style.display = 'none';
   }

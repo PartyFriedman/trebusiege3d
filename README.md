@@ -39,6 +39,14 @@ og ekstra mye ved direkte treff på selve trebuchet-en. Den som først kommer ti
 - Fienden: en **borg** med murer og tårn, med trebuchet-en på en plattform bak frontmuren.
 - Fienden sikter med ballistikk, men har tilfeldig feil som blir litt mindre for hver runde.
 
+## Sandkassemodus
+
+Sett `sandbox.enabled` øverst i [`src/config.js`](src/config.js) til `true` for en fri øvingsbane.
+Der er det ingen fiende, ingen liv og ingen turer, bare trebuchet-en din, et åpent jorde med en strek for hver 10. meter, og blokkstabler på ulike avstander.
+Du har ubegrenset med skudd. **Nullstill** bygger stablene opp igjen.
+Stablene (mur, søyle, pyramide) og plasseringen deres endrer du i `sandbox.stacks`.
+Sett `enabled: false` for å gå tilbake til duellen.
+
 ## Justering
 
 **Alt som kan justeres ligger i [`src/config.js`](src/config.js)**, med en norsk kommentar på hver linje:
@@ -66,7 +74,8 @@ src/
     cameraController.js    Kameramoduser med myke overganger (sikt, følg stein, vis treff)
     input.js               Touch: skiller trykk fra drag, pluss tastatur for PC
   game/
-    game.js                Turbasert tilstandsmaskin (din tur → fiendens tur → …)
+    game.js                Duell: turbasert tilstandsmaskin (din tur → fiendens tur → …)
+    sandbox.js             Sandkasse: fri skyting mot blokkstabler, med nullstilling
     world.js               Bygger banen (uavhengig av DOM)
     trebuchet.js           Trebuchet-modell, armsving og utskytning
     structures.js          Borg og stormvegg av fysikkblokker, «har falt»-sjekk

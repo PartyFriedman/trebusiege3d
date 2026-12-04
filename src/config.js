@@ -6,6 +6,29 @@
 // =====================================================================
 
 export const CONFIG = {
+  // ---------------------------------------------------------------- Sandkasse
+  // Fri øvingsbane uten fiende, liv eller turer. Sett enabled: false for duell mot borgen.
+  sandbox: {
+    enabled: true,              // true = sandkassemodus, false = vanlig duell mot borgen
+    blockSize: [1.2, 0.6, 0.8], // Blokkenes størrelse: lengde, høyde, dybde
+    blockMass: 40,              // Vekt per hel blokk (kg)
+    friction: 0.8,              // Friksjon mellom blokkene
+    restitution: 0.05,          // Sprett i blokkene
+    color: 0xc9b48a,            // Farge på blokker som står
+    fallenColor: 0x7a6a4c,      // Farge på blokker som har veltet
+    distanceMarkers: true,      // Vis svake streker på bakken for hver 10. meter
+    // Stablene. type: 'wall' (mur), 'tower' (søyle) eller 'pyramid'.
+    // distance = meter foran deg (rekkevidde ca. 26–75 m), offsetX = meter til siden (+ er høyre),
+    // width = antall blokker i bredden, height = antall rader (pyramiden får like mange rader som bredde).
+    stacks: [
+      { type: 'tower',   distance: 30, offsetX: -7, height: 8 },          // Smal søyle nær deg, til venstre
+      { type: 'wall',    distance: 38, offsetX: 6,  width: 4, height: 5 }, // Lav mur til høyre
+      { type: 'pyramid', distance: 48, offsetX: -3, width: 6 },            // Pyramide midt på
+      { type: 'wall',    distance: 60, offsetX: 3,  width: 7, height: 7 }, // Stor mur langt unna
+      { type: 'tower',   distance: 70, offsetX: -9, height: 12 },         // Høyt tårn ytterst
+    ],
+  },
+
   // ---------------------------------------------------------------- Fysikk
   physics: {
     gravity: 9.81,              // Tyngdekraft (m/s²) – høyere gir kortere og brattere kastebaner

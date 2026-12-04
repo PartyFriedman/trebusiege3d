@@ -6,18 +6,24 @@ import { Trebuchet } from './trebuchet.js';
 import { buildCastle, buildShield } from './structures.js';
 import { SideHealth } from './health.js';
 
-export function buildWorld(physics, scene) {
+/** Bakken (statisk fysikk – selve grafikken lages i core/scene.js). */
+export function addGround(physics) {
   const w = CONFIG.world;
-  const e = CONFIG.enemy;
-  const t = CONFIG.trebuchet;
-
-  // Bakken (statisk fysikk – selve grafikken lages i core/scene.js)
   physics.addFixedBox(
     [w.groundSize / 2, 0.5, w.groundSize / 2],
     new THREE.Vector3(0, -0.5, 0),
     { type: 'ground' },
     { friction: w.groundFriction },
   );
+}
+
+/** Duell-banen. */
+export function buildWorld(physics, scene) {
+  const w = CONFIG.world;
+  const e = CONFIG.enemy;
+  const t = CONFIG.trebuchet;
+
+  addGround(physics);
 
   // Spilleren: trebuchet i origo, sikter mot −z, med stormvegg foran
   const playerTreb = new Trebuchet(scene, physics, {

@@ -165,6 +165,61 @@ export function buildCastle(physics, scene, frontZ) {
   return { blocks };
 }
 
+/** Blokkstablene i sandkassemodus, slik de er beskrevet i CONFIG.sandbox.stacks. */
+export function buildSandboxStacks(physics, scene) {
+  const s = CONFIG.sandbox;
+  const [bl, bh, bd] = s.blockSize;
+  const ctx = {
+    physics,
+    scene,
+    mats: makeMaterials(s.color, s.fallenColor),
+    density: s.blockMass / (bl * bh * bd),
+    friction: s.friction,
+    restitution: s.restitution,
+    tag: { type: 'block', side: 'sandbox' },
+  };
+  const blocks = [];
+  for (const st of s.stacks) {
+    const z = -st.distance;
+    const x0 = st.offsetX ?? 0;
+    if (st.type === 'wall') {
+      blocks.push(...buildWall(ctx, {
+        origin: new THREE.Vector3(x0 - (st.width * bl) / 2, 0, z),
+        axis: 'x', count: st.width, rows: st.height, size: s.blockSize,
+      }));
+    } else if (st.type === 'tower') {
+      for (let r = 0; r < st.height; r++) {
+        blocks.push(makeBlock(ctx, [bl, bh, bl], new THREE.Vector3(x0, r * bh + bh / 2, z), 0));
+      }
+    } else if (st.type === 'pyramid') {
+      for (let r = 0; r < st.width; r++) {
+        const count = st.width - r;
+        for (let i = 0; i < count; i++) {
+          const x = x0 - (count * bl) / 2 + (i + 0.5) * bl;
+          blocks.push(makeBlock(ctx, s.blockSize, new THREE.Vector3(x, r * bh + bh / 2, z), 0));
+        }
+      }
+    }
+  }
+  return { blocks };
+}
+
+/** Fjern blokker fra både fysikken og scenen. */
+export function removeBlocks(physics, scene, blocks) {
+  for (const b of blocks) {
+    physics.removeBody(b.body);
+    scene.remove(b.mesh);
+  }
+}
+
+/** true når ingen av blokkene beveger seg fortere enn grensen (eller sover). */
+export function blocksSettled(blocks, speedLimit) {
+  for (const b of blocks) {
+    if (!b.body.isSleeping() && b.speed() > speedLimit) return false;
+  }
+  return true;
+}
+
 /** Spillerens stormvegg: en statisk vogn med stablede planker. centerZ = vognas midtpunkt. */
 export function buildShield(physics, scene, centerZ) {
   const s = CONFIG.shield;

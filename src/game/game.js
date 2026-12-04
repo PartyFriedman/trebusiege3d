@@ -11,6 +11,7 @@ import { Projectile } from './projectile.js';
 import { EnemyAI } from './enemyAI.js';
 import { CameraController } from '../core/cameraController.js';
 import { TouchInput } from '../core/input.js';
+import { blocksSettled } from './structures.js';
 import * as THREE from 'three';
 
 const DEG = Math.PI / 180;
@@ -234,11 +235,7 @@ export class Game {
   }
 
   isSettled() {
-    const limit = CONFIG.turn.settleSpeed;
-    for (const b of this.allBlocks) {
-      if (!b.body.isSleeping() && b.speed() > limit) return false;
-    }
-    return true;
+    return blocksSettled(this.allBlocks, CONFIG.turn.settleSpeed);
   }
 
   refreshHud() {

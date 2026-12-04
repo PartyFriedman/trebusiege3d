@@ -43,16 +43,18 @@ export function createScene(canvas) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // Vei mellom spilleren og borgen – gir dybdefølelse
-  const roadLen = w.castleDistance + 20;
-  const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(6, roadLen),
-    new THREE.MeshStandardMaterial({ color: w.roadColor, roughness: 1 }),
-  );
-  road.rotation.x = -Math.PI / 2;
-  road.position.set(0, 0.01, 10 - roadLen / 2);
-  road.receiveShadow = true;
-  scene.add(road);
+  // Vei mellom spilleren og borgen – gir dybdefølelse (ikke i sandkassen, der er det åpent jorde)
+  if (!CONFIG.sandbox.enabled) {
+    const roadLen = w.castleDistance + 20;
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, roadLen),
+      new THREE.MeshStandardMaterial({ color: w.roadColor, roughness: 1 }),
+    );
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0.01, 10 - roadLen / 2);
+    road.receiveShadow = true;
+    scene.add(road);
+  }
 
   function resize() {
     const width = window.innerWidth;
