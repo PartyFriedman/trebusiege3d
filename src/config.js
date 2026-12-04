@@ -1,0 +1,170 @@
+// =====================================================================
+//  config.js – alle justerbare verdier samlet på ett sted.
+//  Endre et tall og lagre: Vite laster spillet på nytt automatisk
+//  (også på mobilen).
+//  Enheter: meter, sekunder, kilo og grader.
+// =====================================================================
+
+export const CONFIG = {
+  // ---------------------------------------------------------------- Fysikk
+  physics: {
+    gravity: 9.81,              // Tyngdekraft (m/s²) – høyere gir kortere og brattere kastebaner
+    timeStep: 1 / 60,           // Lengden på ett fysikksteg (s) – mindre er mer nøyaktig, men tyngre
+    maxSubSteps: 4,             // Maks antall fysikksteg per skjermbilde når mobilen henger etter
+    solverIterations: 8,        // Hvor nøye kontakter løses – høyere gir stødigere stabler, men koster mer
+    settleSteps: 120,           // Fysikksteg som kjøres ved oppstart, så byggverkene får satt seg
+  },
+
+  // ---------------------------------------------------------------- Verden
+  world: {
+    castleDistance: 55,         // Avstand fra spillerens trebuchet til borgens frontmur
+    groundSize: 400,            // Bredden på bakken
+    groundFriction: 0.9,        // Friksjon på bakken – høyere gjør at ting stopper fortere
+    skyColor: 0x9cc7ea,         // Farge på himmelen og tåka
+    groundColor: 0x6d9a4c,      // Farge på gresset
+    roadColor: 0x9b8460,        // Farge på veien mellom deg og borgen
+    fogNear: 70,                // Avstanden der tåka begynner
+    fogFar: 230,                // Avstanden der tåka er helt tett
+  },
+
+  // ---------------------------------------------------------------- Trebuchet (felles for begge)
+  trebuchet: {
+    pivotHeight: 3.2,           // Høyden på armens dreiepunkt over bakken
+    armLength: 5,               // Lengden på den lange kastearmen
+    armShortLength: 1.4,        // Lengden på den korte enden med motvekten
+    armMinAngle: 10,            // Armens bakerste vinkel – her slippes steinen brattest (90 − 10 = 80° opp)
+    armMaxAngle: 80,            // Armens fremste vinkel – her slippes steinen flatest (90 − 80 = 10° opp)
+    reloadTime: 0.8,            // Sekunder armen bruker på å trekkes tilbake før neste skudd
+    followThroughAngle: 140,    // Hvor langt armen svinger videre etter at steinen er sluppet (grader)
+    followThroughSpeed: 420,    // Hvor fort armen svinger videre etter slipp (grader per sekund)
+    playerWoodColor: 0x9a6634,  // Treverkfarge på spillerens trebuchet
+    enemyWoodColor: 0x4e3524,   // Treverkfarge på fiendens trebuchet
+    ironColor: 0x3a3a3a,        // Farge på hjul, aksel og motvekt
+  },
+
+  // ---------------------------------------------------------------- Spilleren
+  player: {
+    hp: 100,                    // Spillerens startliv
+    damagePerBlock: 2,          // Liv du mister for hver planke i stormveggen som faller
+    damagePerTrebuchetHit: 30,  // Liv du mister når trebuchet-en din blir truffet direkte
+    armSwingSpeed: 0.45,        // Hele armsvinger (frem og tilbake) per sekund – høyere er vanskeligere
+    launchSpeed: 27,            // Steinens fart ut av slyngen (m/s) – høyere gir lengre kast
+    maxAimAngle: 25,            // Hvor mange grader du kan sikte til hver side
+    aimSensitivity: 0.15,       // Grader sikting per piksel du drar sideveis
+    showAimLine: true,          // Vis en hvit siktelinje på bakken foran trebuchet-en
+  },
+
+  // ---------------------------------------------------------------- Touch og tastatur
+  input: {
+    tapMaxMove: 12,             // Piksler fingeren kan flytte seg før trykket regnes som et drag
+    tapMaxDuration: 400,        // Millisekunder et trykk kan vare og fortsatt regnes som et slipp
+    keyAimStep: 1.5,            // Grader sikting per tastetrykk på piltastene (for testing på PC)
+  },
+
+  // ---------------------------------------------------------------- Fienden (borgen)
+  enemy: {
+    hp: 100,                    // Borgens startliv
+    damagePerBlock: 3,          // Liv borgen mister for hver blokk som faller
+    damagePerTrebuchetHit: 25,  // Liv borgen mister når fiendens trebuchet blir truffet direkte
+    launchSpeed: 27,            // Fiendens steinfart (m/s)
+    thinkTime: 1.4,             // Sekunder fienden «tenker» før armen begynner å svinge
+    armSpeed: 75,               // Hvor fort fiendens arm svinger opp mot slippvinkelen (grader/s)
+    useHighArc: false,          // true = høy bue over stormveggen, false = flat bane rett mot deg
+    targetHeight: 1.5,          // Hvor høyt over bakken på trebuchet-en din fienden sikter
+    angleSpread: 4.0,           // Typisk feil i kastevinkel (grader) – høyere gir dårligere presisjon
+    yawSpread: 3.0,             // Typisk feil sideveis (grader)
+    accuracyGain: 0.1,          // Hvor mye feilen krymper per runde (0.1 = 10 % mer presis hver gang)
+    minSpreadFactor: 0.4,       // Den minste andelen av startfeilen fienden kan komme ned i
+    platformHeight: 1.5,        // Høyden på steinplattformen fiendens trebuchet står på
+    distanceBehindWall: 6.5,    // Hvor langt bak frontmuren fiendens trebuchet står
+    platformColor: 0x8d8d86,    // Farge på plattformen
+  },
+
+  // ---------------------------------------------------------------- Steinen
+  stone: {
+    radius: 0.45,               // Steinens radius
+    mass: 120,                  // Steinens vekt (kg) – tyngre stein river mer
+    friction: 0.6,              // Friksjon mellom steinen og det den treffer
+    restitution: 0.15,          // Sprett – 0 er ingen sprett, 1 er full sprett
+    maxFlightTime: 12,          // Maks sekunder en stein kan fly før turen avsluttes uansett
+    color: 0x505050,            // Steinens farge
+  },
+
+  // ---------------------------------------------------------------- Borgen
+  castle: {
+    blockSize: [1.2, 0.7, 1.0], // Murblokkenes størrelse: lengde, høyde, dybde
+    blockMass: 45,              // Vekt per hel murblokk (kg) – tyngre blokker er vanskeligere å velte
+    wallLength: 7,              // Antall blokker i bredden på frontmuren
+    wallRows: 7,                // Antall rader (høyden) på frontmuren
+    towerBlockSize: [1.8, 0.9, 1.8], // Tårnblokkenes størrelse: bredde, høyde, dybde
+    towerRows: 8,               // Antall blokker i høyden på hvert tårn
+    sideWallLength: 3,          // Antall blokker i lengden på sidemurene
+    sideWallRows: 5,            // Antall rader på sidemurene
+    merlonSize: 0.6,            // Størrelsen på murtindene på toppen av frontmuren
+    friction: 0.8,              // Friksjon mellom blokkene – høyere gjør borgen mer stabil
+    restitution: 0.05,          // Sprett i blokkene
+    color: 0xb9b4a6,            // Farge på hele murblokker
+    fallenColor: 0x6e6a60,      // Farge på blokker som regnes som ødelagt
+  },
+
+  // ---------------------------------------------------------------- Stormveggen (spillerens forsvarsverk)
+  shield: {
+    distance: 5,                // Hvor langt foran trebuchet-en stormveggen står
+    plankSize: [1.5, 0.45, 0.5],// Plankenes størrelse: lengde, høyde, tykkelse
+    plankMass: 45,              // Vekt per hel planke (kg)
+    length: 4,                  // Antall planker i bredden
+    rows: 7,                    // Antall planker i høyden
+    cartHeight: 0.9,            // Høyden på vogna plankene står på
+    wheelRadius: 0.45,          // Hjulenes radius
+    friction: 0.8,              // Friksjon mellom plankene
+    restitution: 0.05,          // Sprett i plankene
+    color: 0xb07a43,            // Farge på hele planker
+    fallenColor: 0x5e4128,      // Farge på planker som regnes som ødelagt
+  },
+
+  // ---------------------------------------------------------------- Skade
+  damage: {
+    blockFallDistance: 0.7,     // Hvor langt en blokk må flytte seg for å regnes som ødelagt
+    blockFallTilt: 30,          // Hvor mange grader en blokk må velte for å regnes som ødelagt
+  },
+
+  // ---------------------------------------------------------------- Turgang
+  turn: {
+    impactMinTime: 2.0,         // Minst så mange sekunder kameraet viser treffet
+    impactMaxTime: 6.0,         // Maks sekunder vi venter på at blokkene skal falle til ro
+    settleSpeed: 0.3,           // Under denne farten (m/s) regnes en blokk som i ro
+    pauseBetweenTurns: 1.4,     // Sekunder kameraet bruker på å flytte seg før neste tur
+  },
+
+  // ---------------------------------------------------------------- Kamera
+  camera: {
+    fov: 60,                    // Vertikal synsvinkel (grader)
+    minHorizontalFov: 42,       // Minste horisontale synsvinkel – sørger for nok bredde i portrett
+    playerOffset: [2, 10.5, 14], // Kameraets plass bak trebuchet-en din (x, y, z)
+    playerLookAt: [0, 3, -30],  // Punktet kameraet ser mot i din tur (x, y, z)
+    rotateWithAim: true,        // Kameraet dreier med når du sikter sideveis
+    aimSpeed: 8,                // Hvor raskt kameraet følger siktingen din
+    returnSpeed: 2.5,           // Hvor raskt kameraet glir tilbake etter et treff
+    followDistance: 11,         // Avstanden bak steinen når kameraet følger den
+    followHeight: 3.5,          // Høyden over steinen når kameraet følger den
+    followSpeed: 3.5,           // Hvor raskt kameraet henger med steinen
+    followLookSpeed: 9,         // Hvor raskt kameraet dreier for å se på steinen
+    followLookAhead: 0.15,      // Hvor langt foran steinen kameraet ser (sekunder med fart)
+    watchDistance: 16,          // Avstanden fra treffpunktet når kameraet viser treffet
+    watchHeight: 8,             // Høyden over treffpunktet når kameraet viser treffet
+    watchAngle: 25,             // Hvor mye på skrå kameraet ser på treffet (grader)
+    watchSpeed: 2,              // Hvor raskt kameraet flytter seg for å vise treffet
+    enemyViewOffset: [-3, 4.5, 12], // Kameraets plass (fra din trebuchet) i fiendens tur
+    enemyViewLookSpeed: 6,      // Hvor raskt kameraet dreier for å følge fiendens stein
+    enemyImpactOffset: [-5, 10, 18], // Kameraets plass (fra din trebuchet) når fiendens treff vises
+    minHeight: 0.8,             // Kameraet går aldri lavere enn dette over bakken
+  },
+
+  // ---------------------------------------------------------------- Grafikk
+  graphics: {
+    pixelRatioMax: 2,           // Maks oppløsningsfaktor – sett til 1 hvis mobilen hakker
+    antialias: true,            // Glatte kanter (koster litt ytelse)
+    shadows: true,              // Skygger (koster en del ytelse på svake mobiler)
+    shadowMapSize: 2048,        // Skyggekvalitet – 1024 er raskere, 2048 er skarpere
+  },
+};

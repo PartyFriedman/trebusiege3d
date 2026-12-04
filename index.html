@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#9cc7ea" />
+    <title>Trebusiege 3D – prototype</title>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div class="bar-row">
+        <span class="label">Du</span>
+        <div class="bar"><div id="hp-player" class="fill player"></div></div>
+        <span id="hp-player-text" class="hp-text">100</span>
+      </div>
+      <div class="bar-row">
+        <span class="label">Borgen</span>
+        <div class="bar"><div id="hp-enemy" class="fill enemy"></div></div>
+        <span id="hp-enemy-text" class="hp-text">100</span>
+      </div>
+    </div>
+
+    <div id="message"></div>
+
+    <div id="bottom">
+      <div id="angle"></div>
+      <div id="hint">Trykk for å slippe · Dra sideveis for å sikte</div>
+    </div>
+
+    <div id="overlay" class="hidden">
+      <div class="panel">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <button id="restart">Spill igjen</button>
+      </div>
+    </div>
+
+    <div id="loading">Laster …</div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

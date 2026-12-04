@@ -1,0 +1,174 @@
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background: #9cc7ea;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: #fff;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* HUD-elementene slipper trykk gjennom til canvas */
+#hud,
+#message,
+#bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+#hud {
+  top: 0;
+  padding: calc(env(safe-area-inset-top) + 10px) 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.label {
+  width: 52px;
+}
+
+.bar {
+  flex: 1;
+  height: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  width: 100%;
+  transition: width 0.3s ease-out;
+}
+
+.fill.player {
+  background: #4fc35a;
+}
+
+.fill.enemy {
+  background: #e0503c;
+}
+
+.hp-text {
+  width: 30px;
+  text-align: right;
+}
+
+#message {
+  top: 22%;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+#message.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#bottom {
+  bottom: 0;
+  padding: 0 14px calc(env(safe-area-inset-bottom) + 18px);
+  text-align: center;
+}
+
+#angle {
+  font-size: 22px;
+  font-weight: 700;
+  visibility: hidden;
+}
+
+#hint {
+  margin-top: 4px;
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+#overlay.hidden {
+  display: none;
+}
+
+.panel {
+  background: rgba(20, 24, 30, 0.88);
+  padding: 26px 30px;
+  border-radius: 14px;
+  text-align: center;
+  min-width: 240px;
+}
+
+.panel h1 {
+  margin: 0 0 8px;
+  font-size: 34px;
+}
+
+.panel p {
+  margin: 0 0 20px;
+  opacity: 0.85;
+}
+
+#restart {
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 10px;
+  background: #4fc35a;
+  color: #fff;
+  touch-action: manipulation;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  background: #9cc7ea;
+  font-size: 20px;
+  font-weight: 600;
+}
