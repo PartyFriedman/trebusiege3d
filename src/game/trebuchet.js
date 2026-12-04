@@ -270,15 +270,24 @@ export class Trebuchet {
     this.onAutoRelease = onRelease;
   }
 
+  /** Steinens posisjon og fart i verden hvis slyngen slippes akkurat nå (uten å slippe). */
+  previewLaunch() {
+    const [z, y] = this.sim.endPos();
+    const [vz, vy] = this.sim.endVel();
+    this.group.updateMatrixWorld(true);
+    return {
+      position: this.group.localToWorld(new THREE.Vector3(0, y, z)),
+      velocity: new THREE.Vector3(0, vy, vz).applyQuaternion(this.group.quaternion),
+    };
+  }
+
   /** Slipp slyngen fra kroken nå. Returnerer steinens posisjon og fart i verden. */
   release() {
-    const { pos, vel } = this.sim.release();
-    this.group.updateMatrixWorld(true);
-    const position = this.group.localToWorld(new THREE.Vector3(0, pos[1], pos[0]));
-    const velocity = new THREE.Vector3(0, vel[1], vel[0]).applyQuaternion(this.group.quaternion);
+    const launch = this.previewLaunch();
+    this.sim.release();
     this.state = 'released';
     this.autoReleaseAt = null;
-    return { position, velocity };
+    return launch;
   }
 
   /** Steinens utgangsvinkel og fart hvis du slipper akkurat nå (null hvis det ikke gir mening). */

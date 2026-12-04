@@ -31,8 +31,9 @@ Vite skriver ut to adresser:
 | Slippe slyngen fra kroken | Trykk igjen | Mellomrom igjen |
 
 Trebuchet-en starter spent: armen er vinsjet ned, og steinen ligger i rennen. Første trykk utløser motvekten.
-Den faller tregt, drar armen opp, og slyngen pisker rundt. Fra steinen letter går kastet i sakte film,
-og kameraet viser trebuchet-en fra siden. Nederst ser du steinens vinkel og fart hvis du slipper nå.
+Den faller tregt, drar armen opp, og slyngen pisker rundt. Fra steinen letter går kastet i sakte film.
+En prikket bane viser hvor steinen vil fly hvis du slipper nå, og en rød markør viser hvor den treffer.
+Banen stopper ved første mur, blokk eller bakke. Nederst ser du vinkel og fart.
 Trykk igjen for å slippe: steinen flyr med akkurat den farten og retningen den hadde i slyngen.
 Tidlig slipp gir høy bue, sent slipp gir flat bane. Slipper du aldri, spennes trebuchet-en på nytt.
 
@@ -71,7 +72,9 @@ tyngdekraft, trebuchet-ens mål og masser, friksjon, blokkvekt, skade, fiendens 
 
 Nyttige startpunkter:
 
-- For lett eller vanskelig å time slippet: `trebuchet.throwTimeScale` (lavere gir mer sakte film)
+- For lett eller vanskelig å time slippet: `trebuchet.throwTimeScale` (lavere gir mer sakte film),
+  `trajectory.visibleFraction` (mindre enn 1 viser bare starten av banen og skjuler treffmarkøren)
+- Se slyngen fra siden i stedet for banen mot målet: `camera.useThrowView: true`
 - Lengre eller kortere kast: `trebuchet.counterweightMass`, `trebuchet.slingLength`, `trebuchet.armLength`
 - Fienden for god eller dårlig: `enemy.releaseTimeSpread`, `enemy.yawSpread`, `enemy.accuracyGain`
 - Byggverk som raser for lett eller tungt: `castle.blockMass`, `shield.plankMass`, `stone.mass`
@@ -99,6 +102,7 @@ src/
     trebuchetSim.js        Fysikken: arm + hengslet motvekt + slynge (dobbel pendel), uten Three.js
     structures.js          Borg og stormvegg av fysikkblokker, «har falt»-sjekk
     projectile.js          Steinen (med CCD)
+    trajectory.js          Projisert bane og treffmarkør under kastet
     health.js              Livsberegning per side
     enemyAI.js             Fiendens sikting (forhåndssimulerer kastet + tilfeldig feil i timingen)
   ui/

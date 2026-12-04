@@ -172,6 +172,20 @@ export const CONFIG = {
     pauseBetweenTurns: 1.4,     // Sekunder kameraet bruker på å flytte seg før neste tur
   },
 
+  // ---------------------------------------------------------------- Projisert bane
+  // Mens slyngen svinger, vises banen steinen ville fått hvis du slapp akkurat nå.
+  trajectory: {
+    enabled: true,              // Vis den projiserte banen under kastet
+    visibleFraction: 1.0,       // Hvor stor del av banen som vises (1 = hele med treffmarkør, 0.5 = første halvdel – vanskeligere)
+    dotSpacing: 0.12,           // Sekunder flytid mellom hver prikk langs banen
+    maxTime: 8,                 // Hvor mange sekunder frem banen regnes ut
+    dotSize: 0.18,              // Prikkenes minste størrelse
+    dotSizePerMeter: 0.006,     // Hvor mye prikkene vokser med avstanden fra kameraet, så de synes langt unna
+    markerSizePerMeter: 0.05,   // Hvor mye treffmarkøren vokser med avstanden fra kameraet
+    color: 0xffffff,            // Farge på prikkene
+    markerColor: 0xff5533,      // Farge på treffmarkøren
+  },
+
   // ---------------------------------------------------------------- Kamera
   camera: {
     fov: 60,                    // Vertikal synsvinkel (grader)
@@ -180,7 +194,7 @@ export const CONFIG = {
     playerLookAt: [0, 3, -30],  // Punktet kameraet ser mot i din tur (x, y, z)
     rotateWithAim: true,        // Kameraet dreier med når du sikter sideveis
     aimSpeed: 8,                // Hvor raskt kameraet følger siktingen din
-    useThrowView: true,         // Kameraet glir ut til siden når du utløser, så du ser hele slyngebanen
+    useThrowView: false,        // true = kameraet glir ut til sideprofil når du utløser (ser slyngen, men ikke målet)
     throwViewOffset: [24, 7, 2],// Kameraets plass under kastet (x, y, z) – x er avstand til siden
     throwViewLookAt: [0, 6.5, 2],// Punktet kameraet ser mot under kastet
     throwViewSpeed: 4,          // Hvor raskt kameraet glir ut til sideprofilen

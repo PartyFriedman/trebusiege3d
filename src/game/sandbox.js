@@ -13,6 +13,7 @@ import { addGround } from './world.js';
 import { buildSandboxStacks, removeBlocks, blocksSettled } from './structures.js';
 import { CameraController } from '../core/cameraController.js';
 import { TouchInput } from '../core/input.js';
+import { TrajectoryPreview } from './trajectory.js';
 import { HINT_AIM, HINT_RELEASE, describeLaunch } from './game.js';
 
 const DEG = Math.PI / 180;
@@ -23,6 +24,7 @@ export class SandboxGame {
     this.scene = scene;
     this.ui = ui;
     this.cam = new CameraController(camera);
+    this.trajectory = new TrajectoryPreview(scene, physics);
 
     addGround(physics);
     if (CONFIG.sandbox.distanceMarkers) addDistanceMarkers(scene);
@@ -85,7 +87,7 @@ export class SandboxGame {
     this.cam.setMode(this.cam.behindTrebuchet(this.treb, CONFIG.camera.aimSpeed));
     if (first) this.cam.snap();
     this.input.enabled = true;
-    this.ui.setLiveShot(null);
+    this.showLiveShot(null);
     this.ui.setHint(HINT_AIM);
   }
 
@@ -115,6 +117,13 @@ export class SandboxGame {
 
   // ------------------------------------------------------------ Skudd
 
+  /** Vis vinkel, fart og projisert bane for et slipp nå (treb = null skjuler alt). */
+  showLiveShot(treb) {
+    const shot = treb ? treb.liveShot() : null;
+    this.ui.setLiveShot(shot);
+    this.trajectory.update(shot ? treb.previewLaunch() : null, this.cam.camera);
+  }
+
   fire(launch) {
     this.projectile = new Projectile(this.physics, this.scene, launch, 'player');
     this.shots++;
@@ -122,7 +131,7 @@ export class SandboxGame {
     this.input.enabled = false;
     this.treb.setAimLineVisible(false);
     this.ui.setHint(null);
-    this.ui.setLiveShot(null);
+    this.showLiveShot(null);
     this.ui.message(describeLaunch(launch), 1.6);
     this.setState('flight');
     this.cam.setMode(this.cam.followStone(this.projectile));
@@ -157,7 +166,7 @@ export class SandboxGame {
     const turn = CONFIG.turn;
     switch (this.state) {
       case 'throw':
-        this.ui.setLiveShot(this.treb.liveShot());
+        this.showLiveShot(this.treb);
         if (!this.treb.canRelease) {
           this.ui.message('Ikke sluppet – spenner på nytt', 1.6);
           this.startAim(); // trebuchet-en spenner seg selv på nytt

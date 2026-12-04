@@ -12,6 +12,7 @@ import { Projectile } from './projectile.js';
 import { EnemyAI } from './enemyAI.js';
 import { CameraController } from '../core/cameraController.js';
 import { TouchInput } from '../core/input.js';
+import { TrajectoryPreview } from './trajectory.js';
 import { blocksSettled } from './structures.js';
 import * as THREE from 'three';
 
@@ -31,6 +32,7 @@ export class Game {
     this.scene = scene;
     this.ui = ui;
     this.cam = new CameraController(camera);
+    this.trajectory = new TrajectoryPreview(scene, physics);
 
     Object.assign(this, buildWorld(physics, scene));
     this.ai = new EnemyAI(this.enemyTreb, this.playerTreb);
@@ -104,6 +106,13 @@ export class Game {
 
   // ------------------------------------------------------------ Skudd
 
+  /** Vis vinkel, fart og projisert bane for et slipp nå (treb = null skjuler alt). */
+  showLiveShot(treb) {
+    const shot = treb ? treb.liveShot() : null;
+    this.ui.setLiveShot(shot);
+    this.trajectory.update(shot ? treb.previewLaunch() : null, this.cam.camera);
+  }
+
   /** launch = { position, velocity } fra trebuchet-ens slipp. */
   fire(launch, shooter) {
     this.projectile = new Projectile(this.physics, this.scene, launch, shooter);
@@ -111,7 +120,7 @@ export class Game {
     this.input.enabled = false;
     this.playerTreb.setAimLineVisible(false);
     this.ui.setHint(null);
-    this.ui.setLiveShot(null);
+    this.showLiveShot(null);
     this.setState('flight');
     if (shooter === 'player') {
       this.ui.message(describeLaunch(launch), 1.6);
@@ -184,7 +193,7 @@ export class Game {
     this.setState('over');
     this.input.enabled = false;
     this.ui.setHint(null);
-    this.ui.setLiveShot(null);
+    this.showLiveShot(null);
     const playerWon = won; // ødelegges begge samtidig, vinner spilleren
     const loserPos = playerWon ? new THREE.Vector3(0, 2, -CONFIG.world.castleDistance) : new THREE.Vector3(0, 1, -2);
     this.cam.setMode(this.cam.watchImpact(loserPos, new THREE.Vector3(0, 0, playerWon ? 1 : -1)));
@@ -207,11 +216,11 @@ export class Game {
     const turn = CONFIG.turn;
     switch (this.state) {
       case 'playerThrow':
-        this.ui.setLiveShot(this.playerTreb.liveShot());
+        this.showLiveShot(this.playerTreb);
         // Slapp du aldri, spennes trebuchet-en på nytt og du kan prøve igjen.
         if (!this.playerTreb.canRelease) {
           this.setState('playerAim');
-          this.ui.setLiveShot(null);
+          this.showLiveShot(null);
           this.ui.setHint(HINT_AIM);
           this.ui.message('Ikke sluppet – spenner på nytt', 1.6);
           this.cam.setMode(this.cam.behindTrebuchet(this.playerTreb, CONFIG.camera.returnSpeed));
