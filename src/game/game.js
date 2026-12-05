@@ -14,6 +14,7 @@ import { CameraController } from '../core/cameraController.js';
 import { TouchInput } from '../core/input.js';
 import { TrajectoryPreview } from './trajectory.js';
 import { blocksSettled } from './structures.js';
+import { RubbleSound } from './rubbleSound.js';
 import * as THREE from 'three';
 
 const DEG = Math.PI / 180;
@@ -36,6 +37,7 @@ export class Game {
 
     Object.assign(this, buildWorld(physics, scene));
     this.ai = new EnemyAI(this.enemyTreb, this.playerTreb);
+    this.rubble = new RubbleSound(() => this.allBlocks);
 
     this.projectile = null;
     this.state = 'none';
@@ -141,10 +143,7 @@ export class Game {
 
     const tag = this.physics.tags.get(other);
     if (tag?.type === 'trebuchet' && tag.side === p.shooter) return; // egen ramme ved tidlig slipp
-    if (!p.impacted) {
-      p.impacted = true;
-      p.impactPoint.copy(p.position);
-    }
+    p.hit(tag);
     if (tag?.type === 'trebuchet' && tag.side !== p.shooter && !p.trebuchetHit) {
       p.trebuchetHit = true;
       (tag.side === 'player' ? this.playerHealth : this.enemyHealth).trebuchetHits++;
@@ -155,6 +154,7 @@ export class Game {
   beginImpact() {
     const p = this.projectile;
     if (!p.impacted) p.impactPoint.copy(p.position);
+    p.stopWhoosh();
     this.setState('impact');
     if (p.shooter === 'player') {
       this.cam.setMode(this.cam.watchImpact(p.impactPoint, p.launchDir.clone().negate()));
@@ -207,6 +207,8 @@ export class Game {
     this.stateTime += dt;
     this.physics.step(dt);
     this.physics.sync();
+    this.projectile?.update(dt);
+    this.rubble.update(dt);
     this.playerHealth.update();
     this.enemyHealth.update();
     this.refreshHud();
@@ -238,7 +240,6 @@ export class Game {
 
       case 'flight': {
         const p = this.projectile;
-        p.age += dt;
         const pos = p.position;
         const lost = pos.y < -5 || Math.abs(pos.x) > 150 || Math.abs(pos.z) > 200;
         if (p.impacted || lost || p.age > CONFIG.stone.maxFlightTime) this.beginImpact();

@@ -2,7 +2,7 @@
 //
 // Tilstander:
 //   cocked    – spent: armen vinsjet ned, steinen ligger i rennen
-//   throwing  – utløst: motvekten faller, slyngen pisker (sakte film når steinen letter)
+//   throwing  – utløst: motvekten faller, slyngen pisker (sakte film når banen peker fremover)
 //   released  – steinen er sluppet; armen svinger over toppen og pendler ut
 //   reloading – armen vinsjes ned igjen og ny stein legges i
 //
@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { TrebuchetSim } from './trebuchetSim.js';
+import { sound } from '../core/audio.js';
 
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 const _a = new THREE.Vector3();
@@ -50,7 +51,7 @@ export class Trebuchet {
     this.sim = new TrebuchetSim();
     this.state = 'cocked';
     this.simAccum = 0;
-    this.slowBlend = 0;
+    this._resetTimeScale();
     this.autoReleaseAt = null;
     this.onAutoRelease = null;
 
@@ -252,6 +253,13 @@ export class Trebuchet {
     this.reloadTo = to.map((a, i) => this.reloadFrom[i] + wrapAngle(a - this.reloadFrom[i]));
     this.sim.v = [0, 0, 0];
     this.sim.loaded = true;
+    this.winchSound = this._play('winch');
+  }
+
+  /** Spill en lyd fra trebuchet-ens aksel. */
+  _play(name, volume = 1) {
+    const p = this.group.position;
+    return sound.play(name, { position: { x: p.x, y: p.y + CONFIG.trebuchet.pivotHeight, z: p.z }, volume });
   }
 
   /** Utløs motvekten. */
@@ -260,7 +268,16 @@ export class Trebuchet {
     this.sim.cock();
     this.state = 'throwing';
     this.simAccum = 0;
-    this.slowBlend = 0;
+    this._resetTimeScale();
+    this.slingSounded = false;
+    this._play('release');
+  }
+
+  _resetTimeScale() {
+    this.timeScale = 1;       // nåværende fart på simuleringen (1 = sanntid)
+    this.slowActive = false;  // er vi i sakte film?
+    this.landPrev = null;     // forrige landingsavstand på flat bakke
+    this.landRate = 0;        // hvor fort landingspunktet flytter seg (m per simulert sekund)
   }
 
   /** Utløs og slipp automatisk ved simulert tid releaseTime (brukes av fienden). */
@@ -287,6 +304,7 @@ export class Trebuchet {
     this.sim.release();
     this.state = 'released';
     this.autoReleaseAt = null;
+    this._play('armCreak');
     return launch;
   }
 
@@ -312,6 +330,7 @@ export class Trebuchet {
       if (k >= 1) {
         this.sim.cock();
         this.state = 'cocked';
+        this.winchSound?.stop(0.3); // vinsjelyden er lengre enn selve vinsjingen
       }
     } else if (this.state === 'throwing' || this.state === 'released') {
       this._simulate(dt);
@@ -319,13 +338,38 @@ export class Trebuchet {
     this._applyPose();
   }
 
+  /** Hvor langt foran akselen steinen ville landet på flat bakke hvis den ble sluppet nå. */
+  _flatLanding() {
+    const [z, y] = this.sim.endPos();
+    const [vz, vy] = this.sim.endVel();
+    const g = CONFIG.physics.gravity;
+    const t = (vy + Math.sqrt(vy * vy + 2 * g * Math.max(0, y))) / g;
+    return -(z + vz * t);
+  }
+
+  /**
+   * Sakte film fra banen peker fremover til slyngen slippes. Farten tilpasses
+   * så landingspunktet aldri farer fortere enn markerMaxSpeed over bakken.
+   */
+  _updateTimeScale(dt) {
+    const c = CONFIG.trebuchet;
+    let target = 1;
+    if (this.liveShot()) {
+      target = c.throwTimeScale;
+      if (this.landRate > 0) {
+        target = Math.min(target, Math.max(c.minTimeScale, c.markerMaxSpeed / this.landRate));
+      }
+    }
+    if (target < 1 && !this.slowActive) this.timeScale = target; // brems med en gang banen dukker opp
+    else this.timeScale += (target - this.timeScale) * Math.min(1, dt * (target < this.timeScale ? 25 : 6));
+    this.slowActive = target < 1;
+  }
+
   _simulate(dt) {
     const c = CONFIG.trebuchet;
-    // Sakte film fra steinen letter fra rennen til den slippes; ellers sanntid.
-    const wantSlow = this.state === 'throwing' && !this.sim.contact ? 1 : 0;
-    this.slowBlend += (wantSlow - this.slowBlend) * Math.min(1, dt * 12);
-    const scale = 1 + (c.throwTimeScale - 1) * this.slowBlend;
-    this.simAccum += dt * scale;
+    this._updateTimeScale(dt);
+    this.simAccum += dt * this.timeScale;
+    const simStart = this.sim.time;
 
     let steps = 0;
     while (this.simAccum >= c.simStep && steps < 2000) {
@@ -340,6 +384,22 @@ export class Trebuchet {
       }
     }
     if (this.simAccum > c.simStep) this.simAccum = 0; // henger vi etter, hopper vi over resten
+
+    // Mål hvor fort landingspunktet flytter seg (brukes til farten i neste bilde).
+    if (this.state === 'throwing' && !this.sim.contact) {
+      const land = this._flatLanding();
+      const simDt = this.sim.time - simStart;
+      if (this.landPrev !== null && simDt > 0) this.landRate = Math.abs(land - this.landPrev) / simDt;
+      this.landPrev = land;
+    } else {
+      this.landPrev = null;
+    }
+
+    // Svisj når steinen letter fra rennen og slyngen begynner å piske rundt.
+    if (!this.sim.contact && !this.slingSounded) {
+      this.slingSounded = true;
+      this._play('sling');
+    }
 
     // Ble steinen aldri sluppet: spenn på nytt.
     if (this.state === 'throwing' && this.sim.time > c.autoRecockTime) this.prepare();

@@ -31,7 +31,8 @@ Vite skriver ut to adresser:
 | Slippe slyngen fra kroken | Trykk igjen | Mellomrom igjen |
 
 Trebuchet-en starter spent: armen er vinsjet ned, og steinen ligger i rennen. Første trykk utløser motvekten.
-Den faller tregt, drar armen opp, og slyngen pisker rundt. Fra steinen letter går kastet i sakte film.
+Den faller tregt, drar armen opp, og slyngen pisker rundt. Når banen peker fremover, går kastet i sakte film.
+Farten tilpasses slik at treffmarkøren aldri farer over landskapet. Kastet går tregest der et lite tidsavvik ville flyttet treffet mest.
 En prikket bane viser hvor steinen vil fly hvis du slipper nå, og en rød markør viser hvor den treffer.
 Banen stopper ved første mur, blokk eller bakke. Nederst ser du vinkel og fart.
 Trykk igjen for å slippe: steinen flyr med akkurat den farten og retningen den hadde i slyngen.
@@ -65,6 +66,23 @@ Du har ubegrenset med skudd. **Nullstill** bygger stablene opp igjen.
 Stablene (mur, søyle, pyramide) og plasseringen deres endrer du i `sandbox.stacks`.
 Sett `enabled: false` for å gå tilbake til duellen.
 
+## Lyd
+
+Lydeffektene ligger i [`src/sounds/`](src/sounds/), og lydstyrken på hver av dem i `audio.volumes` i config.js.
+Lydene plasseres i 3D, så fiendens trebuchet høres svakere og lenger unna. Mobilen slipper ikke ut lyd før du har trykket på skjermen.
+Sett `audio.enabled: false` for å skru av all lyd.
+
+| Fil | Når |
+|---|---|
+| `01_vinsj` | Armen vinsjes ned (tones ut når den er spent) |
+| `02_utlosning` | Første trykk utløser motvekten |
+| `03_slynge` | Steinen letter fra rennen og slyngen pisker rundt |
+| `04_stein_sus` | Mens steinen flyr (sterkere jo fortere den går) |
+| `05_treff_mur` | Steinen treffer mur, blokk eller trebuchet |
+| `06_blokker_raser` | Flere blokker faller nedover samtidig |
+| `07_bom_bakke` | Steinen treffer bakken |
+| `08_arm_pendel` | Armen svinger ut etter slipp |
+
 ## Justering
 
 **Alt som kan justeres ligger i [`src/config.js`](src/config.js)**, med en norsk kommentar på hver linje:
@@ -72,7 +90,8 @@ tyngdekraft, trebuchet-ens mål og masser, friksjon, blokkvekt, skade, fiendens 
 
 Nyttige startpunkter:
 
-- For lett eller vanskelig å time slippet: `trebuchet.throwTimeScale` (lavere gir mer sakte film),
+- For lett eller vanskelig å time slippet: `trebuchet.markerMaxSpeed` (lavere gir tregere markør og mer sakte film),
+  `trebuchet.throwTimeScale` (tempoet når markøren går sakte uansett),
   `trajectory.visibleFraction` (mindre enn 1 viser bare starten av banen og skjuler treffmarkøren)
 - Se slyngen fra siden i stedet for banen mot målet: `camera.useThrowView: true`
 - Lengre eller kortere kast: `trebuchet.counterweightMass`, `trebuchet.slingLength`, `trebuchet.armLength`
@@ -94,6 +113,7 @@ src/
     scene.js               Renderer, lys, bakke, tilpasset synsvinkel for portrett
     cameraController.js    Kameramoduser med myke overganger (sikt, følg stein, vis treff)
     input.js               Touch: skiller trykk fra drag, pluss tastatur for PC
+    audio.js               Lydmotor (Web Audio): laster lydene, 3D-plassering, låses opp ved første trykk
   game/
     game.js                Duell: turbasert tilstandsmaskin (din tur → fiendens tur → …)
     sandbox.js             Sandkasse: fri skyting mot blokkstabler, med nullstilling
@@ -103,10 +123,12 @@ src/
     structures.js          Borg og stormvegg av fysikkblokker, «har falt»-sjekk
     projectile.js          Steinen (med CCD)
     trajectory.js          Projisert bane og treffmarkør under kastet
+    rubbleSound.js         Raselyd når flere blokker faller samtidig
     health.js              Livsberegning per side
     enemyAI.js             Fiendens sikting (forhåndssimulerer kastet + tilfeldig feil i timingen)
   ui/
     ui.js, style.css       HUD: livsstolper, meldinger, vinkel, sluttskjerm
+  sounds/                  Lydeffektene (mp3)
 ```
 
 ## Hvorfor Rapier?

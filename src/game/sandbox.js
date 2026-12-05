@@ -15,6 +15,7 @@ import { CameraController } from '../core/cameraController.js';
 import { TouchInput } from '../core/input.js';
 import { TrajectoryPreview } from './trajectory.js';
 import { HINT_AIM, HINT_RELEASE, describeLaunch } from './game.js';
+import { RubbleSound } from './rubbleSound.js';
 
 const DEG = Math.PI / 180;
 
@@ -42,6 +43,7 @@ export class SandboxGame {
     this.state = 'none';
     this.stateTime = 0;
     this.buildStacks();
+    this.rubble = new RubbleSound(() => this.blocks);
 
     physics.onCollision = (h1, h2) => this.onCollision(h1, h2);
     this.input = new TouchInput(canvas, {
@@ -139,12 +141,12 @@ export class SandboxGame {
 
   onCollision(h1, h2) {
     const p = this.projectile;
-    if (!p || p.impacted) return;
+    if (!p) return;
     const other = h1 === p.handle ? h2 : h2 === p.handle ? h1 : null;
     if (other === null) return;
-    if (this.physics.tags.get(other)?.type === 'trebuchet') return; // egen ramme ved tidlig slipp
-    p.impacted = true;
-    p.impactPoint.copy(p.position);
+    const tag = this.physics.tags.get(other);
+    if (tag?.type === 'trebuchet') return; // egen ramme ved tidlig slipp
+    p.hit(tag);
   }
 
   fallenCount() {
@@ -159,6 +161,8 @@ export class SandboxGame {
     this.stateTime += dt;
     this.physics.step(dt);
     this.physics.sync();
+    this.projectile?.update(dt);
+    this.rubble.update(dt);
     for (const b of this.blocks) b.checkFallen();
     this.ui.setSandboxStats(this.shots, this.fallenCount(), this.blocks.length);
     this.treb.update(dt);
@@ -175,11 +179,11 @@ export class SandboxGame {
 
       case 'flight': {
         const p = this.projectile;
-        p.age += dt;
         const pos = p.position;
         const lost = pos.y < -5 || Math.abs(pos.x) > 150 || Math.abs(pos.z) > 200;
         if (p.impacted || lost || p.age > CONFIG.stone.maxFlightTime) {
           if (!p.impacted) p.impactPoint.copy(pos);
+          p.stopWhoosh();
           this.setState('impact');
           this.cam.setMode(this.cam.watchImpact(p.impactPoint, p.launchDir.clone().negate()));
         }

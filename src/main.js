@@ -7,6 +7,7 @@ import { CONFIG } from './config.js';
 import { Game } from './game/game.js';
 import { SandboxGame } from './game/sandbox.js';
 import { UI } from './ui/ui.js';
+import { sound } from './core/audio.js';
 
 const ui = new UI();
 
@@ -15,6 +16,7 @@ window.addEventListener('error', (e) => ui.showError(e.message));
 window.addEventListener('unhandledrejection', (e) => ui.showError(String(e.reason)));
 
 async function main() {
+  sound.init(); // lydene lastes mens fysikken starter; låses opp ved første trykk
   const physics = await Physics.create();
   const canvas = document.getElementById('game');
   const { renderer, scene, camera } = createScene(canvas);
@@ -27,6 +29,7 @@ async function main() {
     timer.update(time);
     const dt = Math.min(timer.getDelta(), 0.1); // unngå store hopp etter fanebytte
     game.update(dt);
+    sound.updateListener(camera);
     renderer.render(scene, camera);
   });
 }

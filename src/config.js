@@ -71,7 +71,9 @@ export const CONFIG = {
     troughFriction: 0.3,        // Friksjon mellom steinen og rennen (0 = glatt, 1 = svært ru)
     // Simulering og tempo
     simStep: 1 / 2000,          // Tidssteget i trebuchet-simuleringen (s) – mindre er mer nøyaktig
-    throwTimeScale: 0.25,       // Sakte film fra steinen letter til du slipper (0.25 = kvart fart, 1 = sanntid)
+    throwTimeScale: 0.25,       // Sakte film fra banen peker fremover til du slipper (0.25 = kvart fart) – raskeste tempo i sakte film
+    markerMaxSpeed: 50,         // Hvor mange meter i sekundet treffmarkøren høyst flytter seg (lavere = mer sakte film når den farer fort)
+    minTimeScale: 0.04,         // Det tregeste kastet kan gå (0.04 = 1/25 fart), så det aldri stopper helt opp
     autoRecockTime: 8,          // Sekunder (simulert tid) før en stein som aldri slippes spennes på nytt
     reloadTime: 1.2,            // Sekunder det tar å vinsje armen ned og legge i en ny stein
     // Farger
@@ -220,5 +222,29 @@ export const CONFIG = {
     antialias: true,            // Glatte kanter (koster litt ytelse)
     shadows: true,              // Skygger (koster en del ytelse på svake mobiler)
     shadowMapSize: 2048,        // Skyggekvalitet – 1024 er raskere, 2048 er skarpere
+  },
+
+  // ---------------------------------------------------------------- Lyd
+  audio: {
+    enabled: true,              // Slå all lyd av og på
+    masterVolume: 0.8,          // Samlet lydstyrke (0–1)
+    refDistance: 12,            // Avstand (m) fra kameraet der en lyd har full styrke
+    rolloff: 1,                 // Hvor raskt lyden blir svakere med avstanden (0 = aldri svakere)
+    volumes: {
+      winch: 0.6,               // 01_vinsj: sperrehake og knirk mens armen vinsjes ned
+      release: 0.9,             // 02_utlosning: pinnen slås ut og motvekten dunker
+      sling: 0.8,               // 03_slynge: svisjet når steinen letter og slyngen pisker rundt
+      whoosh: 0.5,              // 04_stein_sus: suset fra steinen i lufta
+      hitWall: 1.0,             // 05_treff_mur: smell og steinsprut når steinen treffer mur, blokk eller trebuchet
+      collapse: 0.9,            // 06_blokker_raser: blokker som faller ned
+      hitGround: 0.9,           // 07_bom_bakke: steinen i jorda
+      armCreak: 0.6,            // 08_arm_pendel: knirk når armen svinger ut etter slipp
+    },
+    impactFullSpeed: 20,        // Treffart (m/s) som gir full styrke på treffelydene
+    impactMinSpeed: 3,          // Treff saktere enn dette lager ingen lyd (steinen som triller)
+    whooshFullSpeed: 25,        // Steinfart (m/s) som gir fullt sus
+    collapseFallSpeed: 2.5,     // Hvor fort (m/s) en blokk må falle nedover for å telle som «raser»
+    collapseMinBlocks: 2,       // Minst så mange fallende blokker før raselyden spilles
+    collapseCooldown: 1.5,      // Sekunder før raselyden kan spilles igjen
   },
 };
