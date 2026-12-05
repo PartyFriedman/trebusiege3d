@@ -99,6 +99,34 @@ export class Physics {
     return steps;
   }
 
+  /**
+   * Strålesøk fra origin i retning dir (enhetsvektor) inntil maxDist.
+   * Returnerer { distance, normal, tag } for nærmeste treff, eller null.
+   * ignore(tag) kan returnere true for collidere som skal hoppes over.
+   */
+  castRay(origin, dir, maxDist, ignore = null) {
+    const ray = new RAPIER.Ray(origin, dir);
+    const predicate = ignore ? (collider) => !ignore(this.tags.get(collider.handle)) : undefined;
+    const hit = this.world.castRayAndGetNormal(ray, maxDist, true, undefined, undefined, undefined, undefined, predicate);
+    if (!hit) return null;
+    return { distance: hit.timeOfImpact, normal: hit.normal, tag: this.tags.get(hit.collider.handle) };
+  }
+
+  /**
+   * Før en kule med radius radius fra origin langs dir (enhetsvektor) inntil maxDist.
+   * Returnerer avstanden til første berøring, eller null. Fanger også streifetreff mot kanter.
+   */
+  castBall(origin, dir, maxDist, radius, ignore = null) {
+    this._ball ??= new Map();
+    if (!this._ball.has(radius)) this._ball.set(radius, new RAPIER.Ball(radius));
+    const predicate = ignore ? (collider) => !ignore(this.tags.get(collider.handle)) : undefined;
+    const hit = this.world.castShape(
+      origin, { x: 0, y: 0, z: 0, w: 1 }, dir, this._ball.get(radius),
+      0, maxDist, false, undefined, undefined, undefined, undefined, predicate,
+    );
+    return hit ? hit.time_of_impact : null;
+  }
+
   /** Kjør et antall steg uten hendelser (brukes ved oppstart). */
   simulate(steps) {
     for (let i = 0; i < steps; i++) this.world.step();

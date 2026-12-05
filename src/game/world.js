@@ -6,18 +6,24 @@ import { Trebuchet } from './trebuchet.js';
 import { buildCastle, buildShield } from './structures.js';
 import { SideHealth } from './health.js';
 
-export function buildWorld(physics, scene) {
+/** Bakken (statisk fysikk – selve grafikken lages i core/scene.js). */
+export function addGround(physics) {
   const w = CONFIG.world;
-  const e = CONFIG.enemy;
-  const t = CONFIG.trebuchet;
-
-  // Bakken (statisk fysikk – selve grafikken lages i core/scene.js)
   physics.addFixedBox(
     [w.groundSize / 2, 0.5, w.groundSize / 2],
     new THREE.Vector3(0, -0.5, 0),
     { type: 'ground' },
     { friction: w.groundFriction },
   );
+}
+
+/** Duell-banen. */
+export function buildWorld(physics, scene) {
+  const w = CONFIG.world;
+  const e = CONFIG.enemy;
+  const t = CONFIG.trebuchet;
+
+  addGround(physics);
 
   // Spilleren: trebuchet i origo, sikter mot −z, med stormvegg foran
   const playerTreb = new Trebuchet(scene, physics, {
@@ -33,14 +39,16 @@ export function buildWorld(physics, scene) {
   const castle = buildCastle(physics, scene, -w.castleDistance);
   const pz = -w.castleDistance - e.distanceBehindWall;
   const ph = e.platformHeight;
+  // Plattformen dekker hele trebuchet-en: fra fronten (2.6 m foran akselen) til vinsjen (6.2 m bak).
+  const platformDepth = 9.2;
   const platform = new THREE.Mesh(
-    new THREE.BoxGeometry(4, ph, 4.4),
+    new THREE.BoxGeometry(4, ph, platformDepth),
     new THREE.MeshStandardMaterial({ color: e.platformColor, roughness: 0.95 }),
   );
-  platform.position.set(0, ph / 2, pz);
+  platform.position.set(0, ph / 2, pz - 1.8);
   platform.castShadow = platform.receiveShadow = true;
   scene.add(platform);
-  physics.addFixedBox([2, ph / 2, 2.2], platform.position, { type: 'platform', side: 'enemy' });
+  physics.addFixedBox([2, ph / 2, platformDepth / 2], platform.position, { type: 'platform', side: 'enemy' });
 
   const enemyTreb = new Trebuchet(scene, physics, {
     position: new THREE.Vector3(0, ph, pz),
