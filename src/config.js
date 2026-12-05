@@ -201,7 +201,7 @@ export const CONFIG = {
     throwViewLookAt: [0, 6.5, 2],// Punktet kameraet ser mot under kastet
     throwViewSpeed: 4,          // Hvor raskt kameraet glir ut til sideprofilen
     returnSpeed: 2.5,          // Hvor raskt kameraet glir tilbake etter et treff
-    followDistance: 11,         // Avstanden bak steinen når kameraet følger den
+    followDistance: 1,         // Avstanden bak steinen når kameraet følger den
     followHeight: 3.5,          // Høyden over steinen når kameraet følger den
     followSpeed: 3.5,           // Hvor raskt kameraet henger med steinen
     followLookSpeed: 9,         // Hvor raskt kameraet dreier for å se på steinen
