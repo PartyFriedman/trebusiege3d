@@ -66,6 +66,7 @@ export function createScene(canvas) {
     const minH = (CONFIG.camera.minHorizontalFov * Math.PI) / 180;
     const vFromH = (2 * Math.atan(Math.tan(minH / 2) / aspect) * 180) / Math.PI;
     camera.fov = Math.max(CONFIG.camera.fov, vFromH);
+    camera.userData.baseFov = camera.fov; // kamerastyringen legger ekstra vidvinkel oppå denne
     camera.updateProjectionMatrix();
   }
   resize();

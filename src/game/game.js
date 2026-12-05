@@ -154,6 +154,7 @@ export class Game {
   beginImpact() {
     const p = this.projectile;
     if (!p.impacted) p.impactPoint.copy(p.position);
+    else this.cam.kick();
     p.stopWhoosh();
     this.setState('impact');
     if (p.shooter === 'player') {

@@ -183,6 +183,7 @@ export class SandboxGame {
         const lost = pos.y < -5 || Math.abs(pos.x) > 150 || Math.abs(pos.z) > 200;
         if (p.impacted || lost || p.age > CONFIG.stone.maxFlightTime) {
           if (!p.impacted) p.impactPoint.copy(pos);
+          else this.cam.kick();
           p.stopWhoosh();
           this.setState('impact');
           this.cam.setMode(this.cam.watchImpact(p.impactPoint, p.launchDir.clone().negate()));

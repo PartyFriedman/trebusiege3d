@@ -206,6 +206,15 @@ export const CONFIG = {
     followSpeed: 3.5,           // Hvor raskt kameraet henger med steinen
     followLookSpeed: 9,         // Hvor raskt kameraet dreier for å se på steinen
     followLookAhead: 0.15,      // Hvor langt foran steinen kameraet ser (sekunder med fart)
+    diveFovBoost: 30,           // Ekstra synsvinkel (grader) når steinen stuper mot målet – gir en følelse av høyere fart
+    diveFullSpeed: 15,          // Fallfart (m/s) der stupeeffekten (vidvinkel og risting) er på sitt sterkeste
+    diveBlendSpeed: 3,          // Hvor raskt stupeeffekten kommer og går
+    diveShake: 0.6,             // Hvor mye kameraet rister når steinen stuper (0 = ingen turbulens, 1 = full)
+    impactShake: 1.0,           // Rykk i kameraet i det steinen treffer (0 = av)
+    impactShakeDecay: 5,        // Hvor raskt rykket etter treffet dør ut
+    shakeAmount: 0.15,          // Hvor langt (m) kameraet flytter seg ved full risting
+    shakeRoll: 2,               // Hvor mye (grader) kameraet vipper fra side til side ved full risting
+    shakeFrequency: 6,          // Hvor fort kameraet rister (svingninger per sekund)
     watchDistance: 16,          // Avstanden fra treffpunktet når kameraet viser treffet
     watchHeight: 8,             // Høyden over treffpunktet når kameraet viser treffet
     watchAngle: 25,             // Hvor mye på skrå kameraet ser på treffet (grader)

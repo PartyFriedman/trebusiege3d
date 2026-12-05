@@ -94,6 +94,7 @@ Nyttige startpunkter:
   `trebuchet.throwTimeScale` (tempoet når markøren går sakte uansett),
   `trajectory.visibleFraction` (mindre enn 1 viser bare starten av banen og skjuler treffmarkøren)
 - Se slyngen fra siden i stedet for banen mot målet: `camera.useThrowView: true`
+- Fartsfølelse når steinen stuper mot målet: `camera.diveFovBoost` (vidvinkel), `camera.diveShake` og `camera.shakeAmount` (turbulens), `camera.impactShake` (rykk ved treff)
 - Lengre eller kortere kast: `trebuchet.counterweightMass`, `trebuchet.slingLength`, `trebuchet.armLength`
 - Fienden for god eller dårlig: `enemy.releaseTimeSpread`, `enemy.yawSpread`, `enemy.accuracyGain`
 - Byggverk som raser for lett eller tungt: `castle.blockMass`, `shield.plankMass`, `stone.mass`

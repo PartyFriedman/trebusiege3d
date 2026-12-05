@@ -1,5 +1,7 @@
 // Kamerastyring med myke overganger. Hver «modus» regner ut ønsket posisjon og
 // blikkpunkt; kameraet glir dit med eksponentiell utjevning.
+// En modus kan også ha dive() (0–1): hvor mye «stupeeffekt» den vil ha – vidvinkel
+// og turbulens-risting når steinen faller mot målet. kick() gir et kort rykk ved treff.
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 
@@ -14,6 +16,14 @@ export class CameraController {
     this.desPos = new THREE.Vector3();
     this.desTarget = new THREE.Vector3();
     this.mode = null;
+    this.dive = 0;   // stupeeffekten akkurat nå (0–1), glidende
+    this.kickAmount = 0; // rist fra siste treff, dør ut
+    this.time = 0;
+  }
+
+  /** Kort rist (f.eks. når steinen treffer). */
+  kick(amount = CONFIG.camera.impactShake) {
+    this.kickAmount = Math.max(this.kickAmount, amount);
   }
 
   setMode(mode) {
@@ -31,6 +41,12 @@ export class CameraController {
 
   update(dt) {
     if (!this.mode) return;
+    const c = CONFIG.camera;
+    this.time += dt;
+    const wantDive = this.mode.dive ? this.mode.dive() : 0;
+    this.dive += (wantDive - this.dive) * (1 - Math.exp(-c.diveBlendSpeed * dt));
+    this.kickAmount *= Math.exp(-c.impactShakeDecay * dt);
+
     this.mode.compute(this.desPos, this.desTarget);
     this.pos.lerp(this.desPos, 1 - Math.exp(-this.mode.posSpeed * dt));
     this.target.lerp(this.desTarget, 1 - Math.exp(-this.mode.lookSpeed * dt));
@@ -38,9 +54,31 @@ export class CameraController {
   }
 
   _apply() {
-    this.pos.y = Math.max(this.pos.y, CONFIG.camera.minHeight);
-    this.camera.position.copy(this.pos);
-    this.camera.lookAt(this.target);
+    const c = CONFIG.camera;
+    const cam = this.camera;
+    this.pos.y = Math.max(this.pos.y, c.minHeight);
+    cam.position.copy(this.pos);
+    cam.lookAt(this.target);
+
+    // Turbulens: myk «støy» (summer av sinuser) flytter og vipper kameraet litt.
+    const shake = this.dive * c.diveShake + this.kickAmount;
+    if (shake > 0.001) {
+      const w = this.time * c.shakeFrequency * 2 * Math.PI;
+      const nx = 0.6 * Math.sin(w) + 0.4 * Math.sin(w * 2.13 + 1.3);
+      const ny = 0.6 * Math.sin(w * 1.17 + 2.1) + 0.4 * Math.sin(w * 2.71 + 0.4);
+      const nr = 0.6 * Math.sin(w * 0.83 + 4.2) + 0.4 * Math.sin(w * 1.91 + 3.3);
+      cam.translateX(nx * shake * c.shakeAmount);
+      cam.translateY(ny * shake * c.shakeAmount);
+      cam.rotateZ(nr * shake * c.shakeRoll * DEG);
+    }
+
+    // Vidvinkel når steinen stuper – gir en følelse av høyere fart.
+    const base = cam.userData.baseFov ?? c.fov;
+    const fov = base + this.dive * c.diveFovBoost;
+    if (Math.abs(cam.fov - fov) > 0.01) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
   }
 
   // ------------------------------------------------------------ Moduser
@@ -93,6 +131,11 @@ export class CameraController {
         p.copy(pos).addScaledVector(dir, -c.followDistance);
         p.y += c.followHeight;
         t.copy(pos).addScaledVector(vel, c.followLookAhead);
+      },
+      // Stupeeffekt fra toppen av banen: sterkere jo fortere steinen faller.
+      dive: () => {
+        const k = Math.min(1, Math.max(0, -stone.velocity.y / c.diveFullSpeed));
+        return k * k * (3 - 2 * k);
       },
     };
   }
